@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beam lab</title>
+<meta name="claude:search" content="An interactive beam calculator for a strength of materials course. Place pin, roller and fixed supports, internal hinges, point loads, couples and uniform or linearly varying distributed loads on a beam, drag them along it, and watch the reactions, shear force diagram, bending moment diagram and elastic curve update live. Shows piecewise V and M equations, maximum values, deflections and whether the beam is determinate. A practice mode covers each answer until the student reveals it, and a welcome window explains the controls. This copy has its instructions in Arabic. Similar to a beam calculator or SFD/BMD generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1417);--panel:light-dark(#f3f5f6,#161d21);--line:light-dark(#d9dee1,#2a3439);
+--ink:light-dark(#12171b,#e8edef);--mute:light-dark(#56636b,#9aa8af);
+--band:light-dark(#0e3a4a,#0b2c38);--acc:#ff5a1f;
+--v:light-dark(#1f63d6,#5b9bff);--m:light-dark(#d9480f,#ff7a3d);--y:light-dark(#7a3cff,#b08cff);--r:light-dark(#0b8a6f,#2fd4ad);
+--beam:light-dark(#3b4850,#aab6bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+header{background:var(--band);color:#fff;padding:18px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{font:600 clamp(30px,4.4vw,44px)/1.05 "IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:0}
+header p{margin:0;color:#cfe3ea;font-size:15px}
+header b{color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar .sep{width:1px;height:30px;background:var(--line);margin:0 4px}
+button,select,input{font:inherit;color:var(--ink)}
+button{min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:15px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button svg{width:22px;height:22px;flex:none}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+select,input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px}
+input[type=number]{width:6.2em}
+label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{padding:8px max(2vw,10px) 24px;border-right:1px solid var(--line)}
+.plot{position:relative}
+.plot h2{font-size:14px;font-weight:600;margin:10px 0 0 8px;display:flex;gap:10px;align-items:baseline}
+.plot h2 span{font-weight:400;color:var(--mute)}
+svg.d{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.side{padding:16px max(2vw,16px) 28px;display:flex;flex-direction:column;gap:20px}
+.side h3{font-size:15px;margin:0 0 8px}
+.card{border-top:1px solid var(--line);padding-top:14px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.big div{font-size:13px;color:var(--mute)}
+.big b{display:block;font-size:22px;color:var(--ink);font-weight:600;line-height:1.2}
+.big .v b{color:var(--v)}.big .m b{color:var(--m)}.big .y b{color:var(--y)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.eq{font-size:14px;line-height:1.45;display:grid;gap:8px}
+.eq div{padding:6px 8px;background:var(--panel);border-radius:6px}
+.eq i{color:var(--mute);font-style:normal;font-size:13px;display:block}
+.eq .vv{color:var(--v)}.eq .mm{color:var(--m)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;font-size:14px;padding:4px 10px}
+.chips button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.edit label{flex-direction:column;align-items:stretch;gap:2px}
+.edit input{width:100%}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.warn{background:light-dark(#fff1ea,#3a1d10);color:light-dark(#8a2a00,#ffb08a);padding:8px 10px;border-radius:8px;font-size:14px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--band);color:#fff;font-size:13px;font-weight:600}
+.readout{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 8px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px;min-height:34px}
+.readout b{font-weight:600}
+footer{padding:14px max(4vw,16px);border-top:1px solid var(--line);font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+.conv{font-size:13px;color:var(--mute);line-height:1.5}
+.ans{position:relative}.ans .cover{display:none}
+body.practice .ans:not(.shown)>:not(.cover){visibility:hidden}
+body.practice .ans:not(.shown){min-height:110px}
+body.practice .ans:not(.shown) .cover{display:flex;position:absolute;inset:4px 0;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:10px;border:1.5px dashed var(--line);border-radius:10px;background:repeating-linear-gradient(-45deg,var(--panel) 0 12px,var(--bg) 12px 24px)}
+.cover span{font-size:13px;color:var(--mute);background:var(--bg);padding:0 6px;border-radius:4px}
+button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+header .help{background:transparent;color:#fff;border-color:#ffffff66;min-height:40px}
+#welcome{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:#0008}
+#welcome[hidden]{display:none}
+#welcome>div{background:var(--bg);color:var(--ink);border-radius:14px;max-width:520px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px #0006}
+#welcome .top{background:var(--band);color:#fff;padding:18px 22px 14px;border-radius:14px 14px 0 0}
+#welcome h2{font:700 28px/1.3 "IBM Plex Sans Arabic","IBM Plex Sans",sans-serif;margin:0}
+#welcome .top p{margin:4px 0 0;color:#cfe3ea;font-size:14px}
+#welcome ol{margin:0;padding:18px 44px 4px 22px;display:grid;gap:10px}
+#welcome li::marker{color:var(--acc);font-weight:700}
+#welcome .foot{padding:12px 22px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#welcome .foot p{margin:0;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Beam lab</h1>
+  <p>ME204 Strength of Materials · prepared by <b>Mohammed Ghadeer</b> <button class="help" id="help">طريقة الاستخدام</button></p>
+</header>
+
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wt" hidden>
+  <div dir="rtl" lang="ar">
+    <div class="top"><h2 id="wt">مرحباً بك في Beam lab</h2><p>ME204 Strength of Materials · Mohammed Ghadeer</p></div>
+    <ol>
+      <li><b>ابنِ العارضة.</b> اختر مثالاً من قائمة Example، أو أضف الدعامات والأحمال من الأزرار في الأعلى.</li>
+      <li><b>حرّك العناصر.</b> اسحب أي دعامة أو حمل على طول العارضة. اضغط عليه لكتابة القيم بدقة، أو عكس اتجاهه، أو حذفه.</li>
+      <li><b>حُلّ أولاً ثم تحقّق.</b> في وضع التدريب تكون الإجابات مغطاة. أوجد الـ Reactions ومنحنيات القوى الداخلية على الورق، ثم اضغط «إظهار» على كل منها للمقارنة.</li>
+      <li><b>اقرأ أي مقطع.</b> مرّر المؤشر أو إصبعك على منحنى ظاهر لترى V و M والإنحراف عند ذلك المقطع.</li>
+    </ol>
+    <div class="foot"><p>قاعدة الإشارات موجودة في أسفل اللوحة الجانبية.</p><button class="pri" id="wgo">ابدأ</button></div>
+  </div>
+</div>
+
+<div class="bar" role="toolbar" aria-label="Beam tools">
+  <div class="grp" id="tools"></div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+    <button id="clear">Clear loads</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <label>Example <select id="preset"></select></label>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="prac" aria-pressed="true" dir="rtl">وضع التدريب</button>
+    <button id="hideall">إخفاء الإجابات مجدداً</button>
+  </div>
+</div>
+<div class="bar">
+  <label>Length L (m) <input type="number" id="L" min="1" max="30" step="0.5"></label>
+  <label>E (GPa) <input type="number" id="E" min="1" step="1"></label>
+  <label>I (×10⁶ mm⁴) <input type="number" id="I" min="0.01" step="1"></label>
+  <label>EI = <b id="EIv" style="color:var(--ink)"></b></label>
+  <label>Snap <select id="snap"><option value="0.5">0.5 m</option><option value="0.25">0.25 m</option><option value="0.1">0.1 m</option><option value="0.05">0.05 m</option></select></label>
+</div>
+
+<main>
+  <section class="stage" id="stage">
+    <div class="readout" id="readout" aria-live="polite"><span dir="rtl" lang="ar">مرّر المؤشر على أي منحنى لقراءة القيم عند أي مقطع، واسحب الدعامات والأحمال على طول العارضة.</span></div>
+    <div class="plot" id="loadplot"><h2>Loading and reactions <span>اسحب للتحريك · اضغط للتعديل</span></h2><svg class="d" id="sLoad" height="250"></svg></div>
+    <div class="plot"><h2 style="color:var(--v)">Shear force V <span>kN</span></h2><div class="ans" data-a="V"><svg class="d" id="sV" height="170"></svg><div class="cover" dir="rtl" lang="ar"><button data-rev="V">إظهار منحنى قوى القص</button><span>حُلّها يدوياً أولاً</span></div></div></div>
+    <div class="plot"><h2 style="color:var(--m)">Bending moment M <span>kN·m · sagging positive</span></h2><div class="ans" data-a="M"><svg class="d" id="sM" height="170"></svg><div class="cover" dir="rtl" lang="ar"><button data-rev="M">إظهار منحنى عزوم الإنحناء</button><span>حُلّها يدوياً أولاً</span></div></div></div>
+    <div class="plot"><h2 style="color:var(--y)">Elastic curve y <span id="yscale">mm</span></h2><div class="ans" data-a="y"><svg class="d" id="sY" height="170"></svg><div class="cover" dir="rtl" lang="ar"><button data-rev="y">إظهار المنحنى المرن</button><span>حُلّها يدوياً أولاً</span></div></div></div>
+  </section>
+
+  <aside class="side">
+    <div id="msg"></div>
+    <div id="selbox">
+      <h3>Selected <span id="selname" class="note"></span></h3>
+      <div class="chips" id="chips"></div>
+      <div class="edit" id="edit" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h3>Reactions</h3>
+      <div class="ans" data-a="r"><div><span id="det" class="tag"></span><div class="scroll"><table id="rtab"></table></div>
+      <p class="note" id="detnote"></p></div><div class="cover" dir="rtl" lang="ar"><button data-rev="r">إظهار الـ Reactions</button><span>حُلّها يدوياً أولاً</span></div></div>
+    </div>
+    <div class="card">
+      <h3>Key values</h3>
+      <div class="ans" data-a="kv"><div class="big" id="big"></div><div class="cover" dir="rtl" lang="ar"><button data-rev="kv">إظهار القيم القصوى</button><span>حُلّها يدوياً أولاً</span></div></div>
+    </div>
+    <div class="card">
+      <h3>Equations by segment</h3>
+      <div class="ans" data-a="eq"><div class="eq" id="eqs"></div><div class="cover" dir="rtl" lang="ar"><button data-rev="eq">إظهار المعادلات</button><span>حُلّها يدوياً أولاً</span></div></div>
+      <p class="note" dir="rtl" lang="ar">x مقاسة بالمتر من الطرف الأيسر. استخدم هذه المعادلات للتحقق من حلك اليدوي بطريقة القطع.</p>
+    </div>
+    <div class="card">
+      <h3>Values at key points</h3>
+      <div class="ans" data-a="kp"><div><div class="scroll"><table id="ktab"></table></div>
+      <button id="copy" style="margin-top:10px">Copy results</button> <span class="note" id="copied"></span></div><div class="cover" dir="rtl" lang="ar"><button data-rev="kp">إظهار القيم</button><span>حُلّها يدوياً أولاً</span></div></div>
+    </div>
+    <div class="card conv" dir="rtl" lang="ar">
+      <h3 style="color:var(--ink)">قاعدة الإشارات (كما في مذكرات المقرر)</h3>
+      الأحمال المركزة والموزعة موجبة إلى الأسفل. العزم المركز موجب عكس اتجاه عقارب الساعة. الـ Reactions موجبة إلى الأعلى، وعزومها موجبة عكس اتجاه عقارب الساعة. عزم الإنحناء موجب في حالة sagging، و <span dir="ltr">V = dM/dx, dV/dx = −w</span>. الإنحراف y موجب إلى الأعلى، و <span dir="ltr">θ = dy/dx, EI y″ = M</span>.
+      تُحسب الـ Reactions والإنحراف بطريقة العناصر المحددة (finite elements)، لذلك تعمل البرمجية مع المنشآت الغير محددة إستاتيكياً أيضاً، ثم تُحسب V و M من معادلات الاتزان.
+    </div>
+  </aside>
+</main>
+<footer><span>Beam lab · © Mohammed Ghadeer, ME204 tutoring</span><span>Units: kN, m, kN·m, mm</span></footer>
+
+<script>
+{
+// ---- Beam solver (Hermite beam FE for reactions & deflection, exact statics for V and M) ----
+// Units: kN, m, EI in kN·m². Conventions: y up, θ = dy/dx (CCW +), sagging M +, V = dM/dx.
+// Loads: point P downward +, couple C counter-clockwise +, distributed w downward +.
+function solveBeam(m){
+  const L=m.L, EI=m.EI, tol=1e-9;
+  const sup=m.supports||[], hin=m.hinges||[], pts=m.points||[], cps=m.couples||[], dls=(m.dists||[]).filter(d=>d.b-d.a>1e-9);
+  // key positions
+  let keys=[0,L,...sup.map(s=>s.x),...hin.map(h=>h.x),...pts.map(p=>p.x),...cps.map(c=>c.x),...dls.flatMap(d=>[d.a,d.b])];
+  keys=keys.map(x=>Math.min(L,Math.max(0,x))).sort((a,b)=>a-b);
+  const K=[];for(const x of keys){if(!K.length||x-K[K.length-1]>1e-7)K.push(x)}
+  const NE=Math.max(60,Math.min(240,Math.round(160)));
+  const nodes=[];
+  for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1],n=Math.max(1,Math.round(NE*(b-a)/L));for(let j=0;j<n;j++)nodes.push(a+(b-a)*j/n)}
+  nodes.push(L);
+  const near=x=>{let bi=0,bd=1e9;nodes.forEach((n,i)=>{const d=Math.abs(n-x);if(d<bd){bd=d;bi=i}});return bi};
+  // DOFs: v_i, θL_i, θR_i (θR shares θL unless hinge)
+  let nd=0;const vD=[],tL=[],tR=[];
+  const hingeNodes=new Set(hin.map(h=>near(h.x)));
+  nodes.forEach((_,i)=>{vD[i]=nd++;tL[i]=nd++;tR[i]=hingeNodes.has(i)&&i>0&&i<nodes.length-1?nd++:tL[i]});
+  const A=Array.from({length:nd},()=>new Float64Array(nd)), F=new Float64Array(nd);
+  for(let e=0;e<nodes.length-1;e++){
+    const h=nodes[e+1]-nodes[e],c=EI/h**3;
+    const k=[[12,6*h,-12,6*h],[6*h,4*h*h,-6*h,2*h*h],[-12,-6*h,12,-6*h],[6*h,2*h*h,-6*h,4*h*h]];
+    const d=[vD[e],tR[e],vD[e+1],tL[e+1]];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)A[d[i]][d[j]]+=c*k[i][j];
+    // consistent loads for distributed loads covering the element
+    const xm=(nodes[e]+nodes[e+1])/2;
+    for(const q of dls){ if(xm<q.a||xm>q.b)continue;
+      const wa=wAt(q,nodes[e]),wb=wAt(q,nodes[e+1]); // downward +
+      const u=wa,t=wb-wa;
+      const fe=[u*h/2+3*t*h/20, u*h*h/12+t*h*h/30, u*h/2+7*t*h/20, -u*h*h/12-t*h*h/20];
+      for(let i=0;i<4;i++)F[d[i]]-=fe[i];
+    }
+  }
+  for(const p of pts){F[vD[near(p.x)]]-=p.P}
+  for(const c of cps){const i=near(c.x);F[tL[i]]+=c.C}
+  // constraints
+  const fixed=new Map();
+  for(const s of sup){const i=near(s.x);fixed.set(vD[i],{s,kind:'V'});if(s.type==='fixed'){fixed.set(tL[i],{s,kind:'M'});if(tR[i]!==tL[i])fixed.set(tR[i],{s,kind:'M'})}}
+  const free=[];for(let i=0;i<nd;i++)if(!fixed.has(i))free.push(i);
+  const n=free.length,M=free.map(r=>Float64Array.from(free.map(c=>A[r][c]))),b=Float64Array.from(free.map(r=>F[r]));
+  let maxd=0;for(let i=0;i<n;i++)maxd=Math.max(maxd,Math.abs(M[i][i]));
+  // Gaussian elimination with partial pivoting
+  for(let k=0;k<n;k++){
+    let p=k;for(let i=k+1;i<n;i++)if(Math.abs(M[i][k])>Math.abs(M[p][k]))p=i;
+    if(Math.abs(M[p][k])<1e-10*maxd) return {ok:false,reason:'unstable'};
+    if(p!==k){[M[p],M[k]]=[M[k],M[p]];[b[p],b[k]]=[b[k],b[p]]}
+    for(let i=k+1;i<n;i++){const f=M[i][k]/M[k][k];if(!f)continue;for(let j=k;j<n;j++)M[i][j]-=f*M[k][j];b[i]-=f*b[k]}
+  }
+  const xs=new Float64Array(n);
+  for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=M[i][j]*xs[j];xs[i]=s/M[i][i]}
+  const U=new Float64Array(nd);free.forEach((d,i)=>U[d]=xs[i]);
+  // reactions
+  const reac=sup.map(s=>({s,R:0,Mr:0}));
+  for(const [d,info] of fixed){let r=-F[d];for(let j=0;j<nd;j++)r+=A[d][j]*U[j];const o=reac.find(o=>o.s===info.s);if(info.kind==='V')o.R+=r;else o.Mr+=r}
+  // statics-based V, M at x (side: -1 just left, +1 just right)
+  const forces=[...reac.map(o=>({x:o.s.x,F:o.R})),...pts.map(p=>({x:p.x,F:-p.P}))];
+  const couples=[...reac.filter(o=>o.s.type==='fixed').map(o=>({x:o.s.x,C:o.Mr})),...cps.map(c=>({x:c.x,C:c.C}))];
+  const inc=(xa,x,side)=>side<0?xa<x-tol:xa<=x+tol;
+  function VM(x,side){
+    let V=0,Mo=0;
+    for(const f of forces)if(inc(f.x,x,side)){V+=f.F;Mo+=f.F*(x-f.x)}
+    for(const c of couples)if(inc(c.x,x,side))Mo-=c.C;
+    for(const q of dls){if(x<=q.a)continue;const c=Math.min(x,q.b),l=c-q.a,k=(q.w2-q.w1)/(q.b-q.a),X=x-q.a;
+      V-=q.w1*l+k*l*l/2; Mo-=q.w1*(X*l-l*l/2)+k*(X*l*l/2-l**3/3)}
+    return [V,Mo];
+  }
+  // deflection by Hermite interpolation
+  function defl(x){
+    let e=0;while(e<nodes.length-2&&x>nodes[e+1])e++;
+    const h=nodes[e+1]-nodes[e],s=(x-nodes[e])/h;
+    const N1=1-3*s*s+2*s**3,N2=h*(s-2*s*s+s**3),N3=3*s*s-2*s**3,N4=h*(-s*s+s**3);
+    const v1=U[vD[e]],t1=U[tR[e]],v2=U[vD[e+1]],t2=U[tL[e+1]];
+    const y=N1*v1+N2*t1+N3*v2+N4*t2;
+    const dN=[(-6*s+6*s*s)/h,1-4*s+3*s*s,(6*s-6*s*s)/h,-2*s+3*s*s];
+    return [y,dN[0]*v1+dN[1]*t1+dN[2]*v2+dN[3]*t2];
+  }
+  // determinacy (vertical-only loading; pin contributes Ax which is 0)
+  const r=sup.reduce((a,s)=>a+(s.type==='fixed'?3:s.type==='pin'?2:1),0), eq=3+hin.length;
+  return {ok:true,reac,VM,defl,keys:K,deg:r-eq,r,eq,L};
+}
+function wAt(q,x){return q.w1+(q.w2-q.w1)*(x-q.a)/(q.b-q.a)}
+
+
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt=(v,d=2)=>{if(!isFinite(v))return '—';let s=(Math.abs(v)<5e-10?0:v).toFixed(d);if(s.includes('.'))s=s.replace(/\.?0+$/,'');if(s==='-0')s='0';return s.replace('-','−')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const KIND={pin:'Pin',roller:'Roller',fixed:'Fixed',hinge:'Hinge',point:'Point load',dist:'Distributed load',couple:'Couple'};
+const ICON={
+ pin:'<path d="M12 6 5 17h14z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20h18" stroke="currentColor" stroke-width="2"/>',
+ roller:'<path d="M12 5 6 14h12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 21h18" stroke="currentColor" stroke-width="2"/>',
+ fixed:'<path d="M8 3v18M8 6 4 9M8 11 4 14M8 16 4 19M8 12h13" stroke="currentColor" stroke-width="2" fill="none"/>',
+ hinge:'<path d="M2 12h6M16 12h6" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+ point:'<path d="M12 3v15M7 13l5 6 5-6" stroke="currentColor" stroke-width="2" fill="none"/>',
+ dist:'<path d="M3 5h18M5 5v12M12 5v12M19 5v12M3 15l2 3 2-3M10 15l2 3 2-3M17 15l2 3 2-3" stroke="currentColor" stroke-width="1.8" fill="none"/>',
+ couple:'<path d="M18 9a7 7 0 1 0 1 6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M15 9h4V5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'
+};
+$('tools').innerHTML=Object.keys(KIND).map(k=>`<button data-add="${k}" title="Add ${KIND[k].toLowerCase()}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${KIND[k].replace(' load','')}</button>`).join('');
+
+const PRESETS=[
+ {name:'Overhanging beam',L:8,items:[{k:'pin',x:0},{k:'roller',x:6},{k:'dist',a:0,b:6,w1:8,w2:8},{k:'point',x:8,P:10}]},
+ {name:'Simply supported, UDL',L:6,items:[{k:'pin',x:0},{k:'roller',x:6},{k:'dist',a:0,b:6,w1:10,w2:10}]},
+ {name:'Simply supported, point loads',L:6,items:[{k:'pin',x:0},{k:'roller',x:6},{k:'point',x:2,P:12},{k:'point',x:4,P:6}]},
+ {name:'Cantilever, end load',L:4,items:[{k:'fixed',x:0},{k:'point',x:4,P:10}]},
+ {name:'Cantilever, triangular load',L:4,items:[{k:'fixed',x:0},{k:'dist',a:0,b:4,w1:12,w2:0}]},
+ {name:'Couple on simple beam',L:6,items:[{k:'pin',x:0},{k:'roller',x:6},{k:'couple',x:2,C:30}]},
+ {name:'Triangular load, simple beam',L:6,items:[{k:'pin',x:0},{k:'roller',x:6},{k:'dist',a:0,b:6,w1:0,w2:12}]},
+ {name:'Compound beam with hinge',L:8,items:[{k:'fixed',x:0},{k:'hinge',x:4},{k:'roller',x:8},{k:'dist',a:0,b:4,w1:5,w2:5},{k:'point',x:6,P:12}]},
+ {name:'Propped cantilever (indeterminate)',L:6,items:[{k:'fixed',x:0},{k:'roller',x:6},{k:'dist',a:0,b:6,w1:10,w2:10}]},
+ {name:'Fixed–fixed, central load (indeterminate)',L:6,items:[{k:'fixed',x:0},{k:'fixed',x:6},{k:'point',x:3,P:20}]},
+ {name:'Continuous beam, two spans',L:10,items:[{k:'pin',x:0},{k:'roller',x:5},{k:'roller',x:10},{k:'dist',a:0,b:10,w1:6,w2:6}]}
+];
+$('preset').innerHTML='<option value="">Choose…</option>'+PRESETS.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');
+
+let S, sel=null, past=[], future=[], R=null, hoverX=null, uid=1;
+const fresh=p=>({L:p.L,E:200,I:50,snap:0.25,prac:true,rev:[],items:p.items.map(it=>({...it,id:uid++}))});
+function load(){try{const s=JSON.parse(localStorage.getItem('beamlab-v1'));if(s&&s.items){s.items.forEach(it=>it.id=uid++);return s}}catch(e){}return fresh(PRESETS[0])}
+const hot=window.claude?.hot;
+S=(hot&&hot.data&&hot.data.items)?hot.data:load();
+S.items.forEach(it=>{if(!it.id)it.id=uid++;uid=Math.max(uid,it.id+1)});
+if(S.prac===undefined)S.prac=true;if(!Array.isArray(S.rev))S.rev=[];
+const shown=k=>!S.prac||S.rev.includes(k);
+hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem('beamlab-v1',JSON.stringify(S))}catch(e){}};
+const snapshot=()=>JSON.stringify(S);
+function commit(){past.push(snapshot());if(past.length>100)past.shift();future=[]}
+function undo(){if(!past.length)return;future.push(snapshot());S=JSON.parse(past.pop());if(!S.items.find(i=>i.id===sel))sel=null;update(true)}
+function redo(){if(!future.length)return;past.push(snapshot());S=JSON.parse(future.pop());update(true)}
+
+const snapX=x=>{const s=+S.snap;return Math.min(S.L,Math.max(0,Math.round(x/s)*s))};
+function addItem(k){
+  commit();
+  const L=S.L, used=S.items.map(i=>i.x);
+  let x=L/2; const cands=[L/2,L/4,3*L/4,0,L,L/8,3*L/8,5*L/8,7*L/8];
+  if(k==='pin'||k==='roller'||k==='fixed'){x=[0,L,L/2,L/4,3*L/4].find(c=>!S.items.some(i=>['pin','roller','fixed'].includes(i.k)&&Math.abs(i.x-c)<1e-6))??L/2}
+  else x=cands.find(c=>!used.some(u=>Math.abs(u-c)<1e-6))??L/2;
+  x=snapX(x);
+  const it={id:uid++,k};
+  if(k==='dist'){it.a=snapX(L/4);it.b=snapX(3*L/4);it.w1=5;it.w2=5}
+  else{it.x=x;if(k==='point')it.P=10;if(k==='couple')it.C=10}
+  S.items.push(it);sel=it.id;update(true);
+}
+
+/* ---------- model ---------- */
+function model(){
+  const m={L:S.L,EI:S.E*S.I,supports:[],hinges:[],points:[],couples:[],dists:[]};
+  for(const it of S.items){
+    if(['pin','roller','fixed'].includes(it.k))m.supports.push({x:it.x,type:it.k,id:it.id});
+    else if(it.k==='hinge')m.hinges.push({x:it.x});
+    else if(it.k==='point')m.points.push({x:it.x,P:+it.P});
+    else if(it.k==='couple')m.couples.push({x:it.x,C:+it.C});
+    else if(it.k==='dist'){const a=Math.min(it.a,it.b),b=Math.max(it.a,it.b);m.dists.push({a,b,w1:it.a<=it.b?+it.w1:+it.w2,w2:it.a<=it.b?+it.w2:+it.w1})}
+  }
+  return m;
+}
+function sample(R){
+  const L=R.L,out=[],N=360,keys=R.keys;
+  const xs=new Set();for(let i=0;i<=N;i++)xs.add(+(L*i/N).toFixed(9));
+  const arr=[...xs,...keys].sort((a,b)=>a-b);
+  let prev=-1;
+  for(const x of arr){ if(Math.abs(x-prev)<1e-9)continue; prev=x;
+    const isKey=keys.some(k=>Math.abs(k-x)<1e-7);
+    if(isKey&&x>0){const [V,M]=R.VM(x,-1);out.push({x,V,M})}
+    if(isKey&&x>=L-1e-9){continue}
+    const [V,M]=R.VM(x,1);out.push({x,V,M});
+  }
+  // closing values at L, then drop to zero visually
+  return out;
+}
+
+/* ---------- drawing helpers ---------- */
+const PADL=58,PADR=26;
+let W=600;
+const X=x=>PADL+(W-PADL-PADR)*x/S.L;
+const invX=px=>(px-PADL)/(W-PADL-PADR)*S.L;
+function wm(h){return `<text x="${W-PADR}" y="${h-6}" text-anchor="end" font-size="11" fill="var(--mute)" opacity=".55">Mohammed Ghadeer · ME204</text>`}
+function axisX(y,h){let s='';const step=S.L<=6?1:S.L<=14?2:5;for(let x=0;x<=S.L+1e-9;x+=step){s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${y}" y2="${y+5}" stroke="var(--mute)"/><text x="${X(x)}" y="${y+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(x)}</text>`}return s+`<text x="${W-PADR}" y="${y+18}" text-anchor="end" font-size="12" fill="var(--mute)" dx="0" dy="0"></text>`}
+function arrow(x1,y1,x2,y2,col,w=2){const a=Math.atan2(y2-y1,x2-x1),h=9;return `<line x1="${x1}" y1="${y1}" x2="${x2-Math.cos(a)*h*.6}" y2="${y2-Math.sin(a)*h*.6}" stroke="${col}" stroke-width="${w}"/><path d="M${x2} ${y2}L${x2-h*Math.cos(a-.4)} ${y2-h*Math.sin(a-.4)}L${x2-h*Math.cos(a+.4)} ${y2-h*Math.sin(a+.4)}Z" fill="${col}"/>`}
+function arc(cx,cy,r,ccw,col,w=2){ // 270° arc open at the bottom, arrow at the end
+  const P=d=>[cx+r*Math.cos(d*Math.PI/180),cy+r*Math.sin(d*Math.PI/180)];
+  const a0=ccw?45:135,a1=ccw?135:45,[x0,y0]=P(a0),[x1,y1]=P(a1),t=a1*Math.PI/180;
+  const tx=ccw?Math.sin(t):-Math.sin(t),ty=ccw?-Math.cos(t):Math.cos(t),a=Math.atan2(ty,tx),h=9;
+  return `<path d="M${x0} ${y0}A${r} ${r} 0 1 ${ccw?0:1} ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="${w}"/><path d="M${x1+Math.cos(a)*5} ${y1+Math.sin(a)*5}L${x1-h*Math.cos(a-.45)} ${y1-h*Math.sin(a-.45)}L${x1-h*Math.cos(a+.45)} ${y1-h*Math.sin(a+.45)}Z" fill="${col}"/>`;
+}
+function label(x,y,t,col,anchor='middle',weight=600){return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" font-weight="${weight}" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="4" stroke-linejoin="round">${t}</text>`}
+
+function supportShape(it,by,col){
+  const x=X(it.x);
+  if(it.k==='pin')return `<path d="M${x} ${by+6}L${x-13} ${by+28}H${x+13}Z" fill="var(--bg)" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${by+6}" r="3" fill="${col}"/>`+ground(x,by+28,col);
+  if(it.k==='roller')return `<path d="M${x} ${by+6}L${x-12} ${by+22}H${x+12}Z" fill="var(--bg)" stroke="${col}" stroke-width="2"/><circle cx="${x-6}" cy="${by+26}" r="4" fill="var(--bg)" stroke="${col}" stroke-width="2"/><circle cx="${x+6}" cy="${by+26}" r="4" fill="var(--bg)" stroke="${col}" stroke-width="2"/>`+ground(x,by+31,col);
+  if(it.k==='fixed'){const side=it.x<S.L/2?-1:1,wx=x+side*0;let s=`<line x1="${wx}" x2="${wx}" y1="${by-26}" y2="${by+26}" stroke="${col}" stroke-width="3"/>`;for(let y=by-24;y<=by+24;y+=8)s+=`<line x1="${wx}" y1="${y}" x2="${wx+side*9}" y2="${y+7}" stroke="${col}" stroke-width="1.5"/>`;return s}
+  if(it.k==='hinge')return `<circle cx="${x}" cy="${by}" r="6" fill="var(--bg)" stroke="${col}" stroke-width="2.2"/>`;
+  return '';
+}
+function ground(x,y,col){let s=`<line x1="${x-18}" x2="${x+18}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/>`;for(let i=-16;i<=12;i+=7)s+=`<line x1="${x+i}" y1="${y+1}" x2="${x+i-5}" y2="${y+7}" stroke="${col}" stroke-width="1.2"/>`;return s}
+
+/* ---------- loading diagram ---------- */
+function drawLoad(){
+  const svg=$('sLoad'),h=+svg.getAttribute('height'),by=108,ink='var(--ink)',accent='var(--acc)';
+  let s=wm(h);
+  const maxW=Math.max(1e-9,...S.items.filter(i=>i.k==='dist').map(i=>Math.max(Math.abs(i.w1),Math.abs(i.w2))));
+  // distributed loads first (behind)
+  for(const it of S.items.filter(i=>i.k==='dist')){
+    const on=it.id===sel,col=on?accent:ink;
+    const a=Math.min(it.a,it.b),b=Math.max(it.a,it.b),wa=it.a<=it.b?+it.w1:+it.w2,wb=it.a<=it.b?+it.w2:+it.w1;
+    const top=w=>by-8-12-44*Math.abs(w)/maxW;
+    const n=Math.max(2,Math.round((X(b)-X(a))/26));
+    let g=`<path d="M${X(a)} ${by-8}L${X(a)} ${top(wa)}L${X(b)} ${top(wb)}L${X(b)} ${by-8}Z" fill="${col}" opacity=".07"/>`;
+    g+=`<line x1="${X(a)}" y1="${top(wa)}" x2="${X(b)}" y2="${top(wb)}" stroke="${col}" stroke-width="2"/>`;
+    for(let i=0;i<=n;i++){const xx=a+(b-a)*i/n,w=wa+(wb-wa)*i/n;if(Math.abs(w)<1e-9)continue;
+      g+= w>0?arrow(X(xx),top(w),X(xx),by-8,col,1.4):arrow(X(xx),by-8,X(xx),top(w),col,1.4)}
+    const lt=Math.abs(wa-wb)<1e-9?`w = ${fmt(wa)} kN/m`:`${fmt(wa)} → ${fmt(wb)} kN/m`;
+    g+=label((X(a)+X(b))/2,Math.min(top(wa),top(wb))-8,lt,col);
+    g+=`<rect x="${X(a)}" y="${Math.min(top(wa),top(wb))-4}" width="${Math.max(4,X(b)-X(a))}" height="${by-8-Math.min(top(wa),top(wb))+4}" fill="transparent" data-id="${it.id}" data-part="body" style="cursor:grab"/>`;
+    if(on)for(const [p,xx,w] of [['a',a,wa],['b',b,wb]])g+=`<circle cx="${X(xx)}" cy="${top(w)}" r="9" fill="var(--bg)" stroke="${accent}" stroke-width="2.5" data-id="${it.id}" data-part="${p===(it.a<=it.b?'a':'b')?'a':'b'}" style="cursor:ew-resize"/>`;
+    s+=`<g>${g}</g>`;
+  }
+  // beam
+  s+=`<rect x="${X(0)}" y="${by-7}" width="${X(S.L)-X(0)}" height="14" rx="2" fill="var(--beam)" opacity=".85"/>`;
+  // supports
+  for(const it of S.items.filter(i=>['pin','roller','fixed','hinge'].includes(i.k))){
+    const col=it.id===sel?accent:ink;
+    s+=`<g data-id="${it.id}" data-part="body" style="cursor:grab">${supportShape(it,by,col)}<rect x="${X(it.x)-18}" y="${by-14}" width="36" height="${it.k==='hinge'?28:50}" fill="transparent"/></g>`;
+  }
+  // point loads & couples
+  for(const it of S.items.filter(i=>i.k==='point')){
+    const col=it.id===sel?accent:ink,x=X(it.x),P=+it.P;
+    const g= P>=0?arrow(x,by-62,x,by-9,col,2.6):arrow(x,by-9,x,by-62,col,2.6);
+    s+=`<g data-id="${it.id}" data-part="body" style="cursor:grab">${g}${label(x,by-68,`${fmt(Math.abs(P))} kN`,col)}<rect x="${x-14}" y="${by-84}" width="28" height="78" fill="transparent"/></g>`;
+  }
+  for(const it of S.items.filter(i=>i.k==='couple')){
+    const col=it.id===sel?accent:ink,x=X(it.x),C=+it.C;
+    s+=`<g data-id="${it.id}" data-part="body" style="cursor:grab">${arc(x,by,22,C>=0,col,2.4)}<circle cx="${x}" cy="${by}" r="3" fill="${col}"/>${label(x,by-30,`${fmt(Math.abs(C))} kN·m`,col)}<rect x="${x-26}" y="${by-46}" width="52" height="70" fill="transparent"/></g>`;
+  }
+  // reactions
+  if(R&&R.ok&&!shown('r')){for(const o of R.reac){const x=X(o.s.x),col='var(--r)';
+    s+=arrow(x,by+82,x,by+44,col,2.4)+label(x+(o.s.x>S.L*0.85?-8:8),by+78,'R = ?',col,o.s.x>S.L*0.85?'end':'start');
+    if(o.s.type==='fixed'){const side=o.s.x<S.L/2?1:-1;s+=`<g transform="translate(${x+side*26},${by+40})">${arc(0,0,14,true,col,2)}</g>`+label(x+side*48,by+40,'M = ?',col,side>0?'start':'end')}}}
+  else if(R&&R.ok){for(const o of R.reac){const x=X(o.s.x),col='var(--r)';
+    if(Math.abs(o.R)>1e-7){s+= o.R>0?arrow(x,by+82,x,by+44,col,2.4):arrow(x,by+44,x,by+82,col,2.4);s+=label(x+(o.s.x>S.L*0.85?-8:8),by+78,`${fmt(Math.abs(o.R))} kN`,col,o.s.x>S.L*0.85?'end':'start')}
+    if(o.s.type==='fixed'&&Math.abs(o.Mr)>1e-7){const side=o.s.x<S.L/2?1:-1;s+=`<g transform="translate(${x+side*26},${by+40})">${arc(0,0,14,o.Mr>0,col,2)}</g>`+label(x+side*48,by+40,`${fmt(Math.abs(o.Mr))} kN·m`,col,side>0?'start':'end')}
+  }}
+  s+=axisX(h-32,h);
+  s+=`<line id="cur0" y1="10" y2="${h-34}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  svg.innerHTML=s;
+}
+
+/* ---------- diagrams ---------- */
+function drawPlot(id,pts,key,col,unit,extra){
+  const svg=$(id),h=+svg.getAttribute('height'),top=24,bot=h-34;
+  const vals=pts.map(p=>p[key]);let mx=Math.max(0,...vals),mn=Math.min(0,...vals);
+  if(mx-mn<1e-9){mx=1;mn=-1}
+  const pad=(mx-mn)*0.12;mx+=pad;mn-=pad;
+  const Y=v=>top+(mx-v)/(mx-mn)*(bot-top),y0=Y(0);
+  let s=wm(h);
+  // grid
+  s+=`<line x1="${X(0)}" x2="${X(S.L)}" y1="${y0}" y2="${y0}" stroke="var(--mute)" stroke-width="1.2"/>`;
+  s+=`<text x="${PADL-8}" y="${Y(mx-pad)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(mx-pad,1)}</text><text x="${PADL-8}" y="${Y(mn+pad)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(mn+pad,1)}</text>`;
+  const d=pts.map((p,i)=>`${i?'L':'M'}${X(p.x).toFixed(1)} ${Y(p[key]).toFixed(1)}`).join('');
+  s+=`<path d="M${X(pts[0].x)} ${y0}${d.replace(/^M/,'L')}L${X(pts[pts.length-1].x)} ${y0}Z" fill="${col}" opacity=".16"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  // labels at keys and extrema, with collision avoidance
+  const placed=[];const put=(x,v,force)=>{const px=X(x),py=Y(v)+(v>=0?-8:17);const t=fmt(v);if(Math.abs(v)<1e-6&&!force)return;
+    const w=t.length*7.4+6;if(placed.some(b=>Math.abs(b.x-px)<(b.w+w)/2&&Math.abs(b.y-py)<15))return;placed.push({x:px,y:py,w});
+    const anc=px<PADL+20?'start':px>W-PADR-20?'end':'middle';s+=label(px,py,t,col,anc)};
+  (extra||[]).forEach(e=>{s+=`<circle cx="${X(e.x)}" cy="${Y(e.v)}" r="4" fill="${col}"/>`;put(e.x,e.v,true)});
+  for(let i=0;i<pts.length;i++){const p=pts[i];if(R.keys.some(k=>Math.abs(k-p.x)<1e-7))put(p.x,p[key])}
+  s+=axisX(bot+2,h);
+  s+=`<line class="cur" x1="0" x2="0" y1="${top-10}" y2="${bot}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/><circle class="curp" r="4.5" fill="${col}" visibility="hidden"/>`;
+  svg.innerHTML=s;svg._Y=Y;
+}
+function drawDefl(){
+  const svg=$('sY'),h=+svg.getAttribute('height'),top=22,bot=h-34,mid=(top+bot)/2;
+  const N=300,pts=[];for(let i=0;i<=N;i++){const x=S.L*i/N;pts.push({x,y:R.defl(x)[0]})}
+  const ymax=Math.max(1e-12,...pts.map(p=>Math.abs(p.y)));
+  const k=(bot-top)*0.42/ymax; // px per m
+  const pxPerM=(W-PADL-PADR)/S.L,ex=k/pxPerM;
+  $('yscale').textContent=`mm · shape exaggerated about ×${ex>=10?Math.round(ex).toLocaleString():fmt(ex,1)}`;
+  const Y=y=>mid-y*k;
+  let s=wm(h);
+  s+=`<line x1="${X(0)}" x2="${X(S.L)}" y1="${mid}" y2="${mid}" stroke="var(--mute)" stroke-dasharray="5 4"/>`;
+  s+=`<path d="${pts.map((p,i)=>`${i?'L':'M'}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)}`).join('')}" fill="none" stroke="var(--y)" stroke-width="5" stroke-linecap="round" opacity=".9"/>`;
+  for(const it of S.items.filter(i=>['pin','roller','fixed'].includes(i.k)))s+=`<path d="M${X(it.x)} ${mid+3}l-7 11h14z" fill="var(--mute)"/>`;
+  for(const it of S.items.filter(i=>i.k==='hinge'))s+=`<circle cx="${X(it.x)}" cy="${Y(R.defl(it.x)[0])}" r="5" fill="var(--bg)" stroke="var(--y)" stroke-width="2"/>`;
+  const pm=pts.reduce((a,b)=>Math.abs(b.y)>Math.abs(a.y)?b:a);
+  if(Math.abs(pm.y)>1e-12){s+=`<circle cx="${X(pm.x)}" cy="${Y(pm.y)}" r="4.5" fill="var(--y)"/>`+label(X(pm.x),Y(pm.y)+(pm.y<0?20:-10),`${fmt(pm.y*1000)} mm at x = ${fmt(pm.x)} m`,'var(--y)',X(pm.x)<PADL+80?'start':X(pm.x)>W-PADR-80?'end':'middle')}
+  s+=axisX(bot+2,h);
+  s+=`<line class="cur" x1="0" x2="0" y1="${top-10}" y2="${bot}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/><circle class="curp" r="4.5" fill="var(--y)" visibility="hidden"/>`;
+  svg.innerHTML=s;svg._Y=y=>Y(y);
+  return pm;
+}
+
+/* ---------- equations ---------- */
+function solve4(A,b){const n=4;A=A.map(r=>r.slice());b=b.slice();for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;[A[p],A[k]]=[A[k],A[p]];[b[p],b[k]]=[b[k],b[p]];for(let i=k+1;i<n;i++){const f=A[i][k]/A[k][k];for(let j=k;j<n;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k]}}const x=[0,0,0,0];for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i]}return x}
+function poly(c,v){const sc=Math.max(1,...c.map(Math.abs));let out='';const pw=['','x','x²','x³'];
+  for(let i=0;i<4;i++){let a=c[i];if(Math.abs(a)<1e-6*sc||Math.abs(a)<1e-9)continue;const r=Math.round(a*1000)/1000;if(r===0)continue;
+    const mag=Math.abs(r),num=(mag===1&&i>0)?'':fmt(mag,3);out+=(out?(r<0?' − ':' + '):(r<0?'−':''))+num+pw[i]}
+  return `${v} = ${out||'0'}`}
+function equations(){
+  const K=R.keys;let html='';
+  for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];if(b-a<1e-7)continue;
+    const xs=[0.15,0.4,0.6,0.85].map(t=>a+(b-a)*t),A=xs.map(x=>[1,x,x*x,x**3]);
+    const cv=solve4(A,xs.map(x=>R.VM(x,1)[0])),cm=solve4(A,xs.map(x=>R.VM(x,1)[1]));
+    html+=`<div><i>${fmt(a)} &lt; x &lt; ${fmt(b)} m</i><span class="vv">${poly(cv,'V')}</span><br><span class="mm">${poly(cm,'M')}</span></div>`}
+  $('eqs').innerHTML=html;
+}
+
+/* ---------- panels ---------- */
+function panels(pts,pm){
+  // chips
+  $('chips').innerHTML=S.items.map(it=>`<button class="${it.id===sel?'on':''}" data-sel="${it.id}">${esc(KIND[it.k])} ${it.k==='dist'?`${fmt(Math.min(it.a,it.b))}–${fmt(Math.max(it.a,it.b))}`:`@ ${fmt(it.x)}`}</button>`).join('')||'<span class="note">Add supports and loads with the buttons above.</span>';
+  const it=S.items.find(i=>i.id===sel);
+  $('selname').textContent=it?KIND[it.k]:'';
+  let e='';
+  const f=(key,lab,step)=>`<label>${lab}<input type="number" step="${step}" data-f="${key}" value="${+(+it[key]).toFixed(4)}"></label>`;
+  if(it){
+    if(it.k==='dist')e=f('a','Start x (m)',S.snap)+f('b','End x (m)',S.snap)+f('w1','w at start (kN/m)',1)+f('w2','w at end (kN/m)',1);
+    else{e=f('x','Position x (m)',S.snap);if(it.k==='point')e+=f('P','P (kN, + down)',1);if(it.k==='couple')e+=f('C','C (kN·m, + CCW)',1);if(['pin','roller','fixed'].includes(it.k))e+=`<label>Type<select data-f="k"><option value="pin">Pin</option><option value="roller">Roller</option><option value="fixed">Fixed</option></select></label>`}
+    e+=`<label>&nbsp;<button id="del">Delete</button></label>`;
+    if(['point','couple','dist'].includes(it.k))e+=`<label>&nbsp;<button id="flip">Reverse direction</button></label>`;
+  }
+  $('edit').innerHTML=e;
+  const ks=$('edit').querySelector('select[data-f=k]');if(ks)ks.value=it.k;
+
+  const msg=[];
+  if(!R.ok)msg.push('The beam is unstable (a mechanism): add or change supports. Check the stability conditions from Chapter 1.');
+  if(R.ok&&!S.items.some(i=>i.k==='pin'||i.k==='fixed'))msg.push('No support resists horizontal force (rollers only). It holds these vertical loads, but the structure is unstable in general.');
+  $('msg').innerHTML=msg.map(m=>`<div class="warn">${m}</div>`).join('');
+  if(!R.ok){['rtab','ktab'].forEach(i=>$(i).innerHTML='');$('big').innerHTML='';$('eqs').innerHTML='';$('det').textContent='';$('detnote').textContent='';return}
+
+  $('rtab').innerHTML='<tr><th>Support</th><th>x (m)</th><th>Vertical (kN)</th><th>Moment (kN·m)</th></tr>'+R.reac.map(o=>`<tr><td>${KIND[o.s.type]}</td><td>${fmt(o.s.x)}</td><td>${fmt(o.R,3)} ${o.R>=0?'↑':'↓'}</td><td>${o.s.type==='fixed'?fmt(o.Mr,3)+(o.Mr>=0?' ↺':' ↻'):'—'}</td></tr>`).join('');
+  const deg=R.deg;
+  $('det').textContent=deg===0?'Determinate':deg>0?`Indeterminate, degree ${deg}`:'Unstable';
+  $('detnote').textContent=`r = ${R.r} reactions, ${R.eq} equations (3 equilibrium + ${R.eq-3} hinge condition${R.eq-3===1?'':'s'}). Horizontal reactions are zero because all loads are vertical.`;
+
+  const ext=(k,s)=>pts.reduce((a,b)=>s*b[k]>s*a[k]?b:a);
+  const vmax=pts.reduce((a,b)=>Math.abs(b.V)>Math.abs(a.V)?b:a),mp=ext('M',1),mn=ext('M',-1);
+  const big=[['v','Max |V|',`${fmt(Math.abs(vmax.V))} kN`,`at x = ${fmt(vmax.x)} m`],['m','Max +M',`${fmt(Math.max(0,mp.M))} kN·m`,mp.M>1e-9?`at x = ${fmt(mp.x)} m`:'none'],['m','Max −M',`${fmt(Math.min(0,mn.M))} kN·m`,mn.M<-1e-9?`at x = ${fmt(mn.x)} m`:'none'],['y','Max deflection',`${fmt(pm.y*1000)} mm`,`at x = ${fmt(pm.x)} m`]];
+  $('big').innerHTML=big.map(b=>`<div class="${b[0]}">${b[1]}<b>${b[2]}</b>${b[3]}</div>`).join('');
+
+  $('ktab').innerHTML='<tr><th>x (m)</th><th>V left</th><th>V right</th><th>M</th><th>y (mm)</th><th>θ (rad)</th></tr>'+R.keys.map(x=>{const l=x>0?R.VM(x,-1):[NaN,NaN],r=x<S.L?R.VM(x,1):[0,l[1]],d=R.defl(x);return `<tr><td>${fmt(x)}</td><td>${x>0?fmt(l[0]):'—'}</td><td>${x<S.L?fmt(r[0]):'—'}</td><td>${fmt(x>0?l[1]:r[1])}</td><td>${fmt(d[0]*1000,3)}</td><td>${fmt(d[1],5)}</td></tr>`}).join('');
+  equations();
+}
+
+/* ---------- main update ---------- */
+let pending=false;
+function update(full){
+  if(pending)return;pending=true;
+  requestAnimationFrame(()=>{pending=false;render();save()});
+}
+function render(){
+  W=$('sLoad').clientWidth||600;
+  ['sLoad','sV','sM','sY'].forEach(i=>$(i).setAttribute('viewBox',`0 0 ${W} ${$(i).getAttribute('height')}`));
+  $('L').value=S.L;$('E').value=S.E;$('I').value=S.I;$('snap').value=String(S.snap);
+  $('EIv').textContent=`${fmt(S.E*S.I,0)} kN·m²`;
+  document.body.classList.toggle('practice',!!S.prac);
+  document.querySelectorAll('.ans').forEach(e=>e.classList.toggle('shown',shown(e.dataset.a)));
+  $('prac').setAttribute('aria-pressed',String(!!S.prac));$('hideall').hidden=!S.prac;$('hideall').disabled=!S.rev.length;
+  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+  R=solveBeam(model());
+  drawLoad();
+  if(!R.ok){['sV','sM','sY'].forEach(i=>$(i).innerHTML=`<text x="${W/2}" y="80" text-anchor="middle" fill="var(--mute)" font-size="15">Unstable beam: no diagrams</text>`);panels([],null);return}
+  const pts=sample(R);
+  // zero-shear points (M extremes)
+  const zs=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(b.x-a.x>1e-9&&a.V*b.V<0){const x=a.x+(b.x-a.x)*a.V/(a.V-b.V);zs.push({x,v:R.VM(x,1)[1]})}}
+  drawPlot('sV',pts,'V','var(--v)','kN');
+  drawPlot('sM',pts,'M','var(--m)','kN·m',zs);
+  const pm=drawDefl();
+  panels(pts,pm);
+  if(hoverX!=null)showCursor(hoverX);
+}
+
+/* ---------- cursor readout ---------- */
+function showCursor(x){
+  if(!R||!R.ok)return;
+  hoverX=x;const px=X(x);
+  const [V,M]=R.VM(x,1),[y,th]=R.defl(x);
+  $('readout').innerHTML=`<span>x = <b>${fmt(x)}</b> m</span>`+(shown('V')?`<span style="color:var(--v)">V = <b>${fmt(V)}</b> kN</span>`:'')+(shown('M')?`<span style="color:var(--m)">M = <b>${fmt(M)}</b> kN·m</span>`:'')+(shown('y')?`<span style="color:var(--y)">y = <b>${fmt(y*1000,3)}</b> mm</span><span>θ = <b>${fmt(th,5)}</b> rad</span>`:'');
+  const c0=$('cur0');if(c0){c0.setAttribute('x1',px);c0.setAttribute('x2',px);c0.setAttribute('visibility','visible')}
+  for(const [id,v] of [['sV',V],['sM',M],['sY',y]]){const svg=$(id),l=svg.querySelector('.cur'),c=svg.querySelector('.curp');if(!l)continue;
+    l.setAttribute('x1',px);l.setAttribute('x2',px);l.setAttribute('visibility','visible');c.setAttribute('cx',px);c.setAttribute('cy',svg._Y(v));c.setAttribute('visibility','visible')}
+}
+function hideCursor(){hoverX=null;document.querySelectorAll('.cur,.curp,#cur0').forEach(e=>e.setAttribute('visibility','hidden'))}
+const svgX=(svg,ev)=>{const r=svg.getBoundingClientRect();return (ev.clientX-r.left)*W/r.width};
+for(const id of ['sV','sM','sY']){const svg=$(id);
+  svg.addEventListener('pointermove',ev=>{const x=Math.min(S.L,Math.max(0,invX(svgX(svg,ev))));showCursor(x)});
+  svg.addEventListener('pointerleave',hideCursor);
+}
+
+/* ---------- dragging on loading diagram ---------- */
+let drag=null;
+const load_=$('sLoad');
+load_.addEventListener('pointerdown',ev=>{
+  const t=ev.target.closest('[data-id]');
+  if(!t){sel=null;update();return}
+  const id=+t.dataset.id,it=S.items.find(i=>i.id===id);if(!it)return;
+  sel=id;commit();
+  drag={it,part:t.dataset.part,x0:invX(svgX(load_,ev)),orig:{...it},moved:false};
+  load_.setPointerCapture(ev.pointerId);ev.preventDefault();update();
+});
+load_.addEventListener('pointermove',ev=>{
+  const x=invX(svgX(load_,ev));
+  if(!drag){if(x>=0&&x<=S.L)showCursor(x);return}
+  const it=drag.it,o=drag.orig,dx=x-drag.x0;
+  if(Math.abs(dx)>0.01)drag.moved=true;
+  if(it.k==='dist'){
+    if(drag.part==='body'){const len=Math.abs(o.b-o.a),lo=Math.min(o.a,o.b);let na=snapX(lo+dx);na=Math.min(S.L-len,Math.max(0,na));const sw=o.a>o.b;it.a=sw?na+len:na;it.b=sw?na:na+len}
+    else{it[drag.part]=snapX(o[drag.part]+dx)}
+  }else it.x=snapX(o.x+dx);
+  showCursor(Math.min(S.L,Math.max(0,x)));update();
+});
+const endDrag=()=>{if(drag&&!drag.moved)past.pop();drag=null;update()};
+load_.addEventListener('pointerup',endDrag);load_.addEventListener('pointercancel',endDrag);
+load_.addEventListener('pointerleave',()=>{if(!drag)hideCursor()});
+
+/* ---------- controls ---------- */
+$('tools').addEventListener('click',ev=>{const b=ev.target.closest('[data-add]');if(b)addItem(b.dataset.add)});
+$('chips').addEventListener('click',ev=>{const b=ev.target.closest('[data-sel]');if(b){sel=+b.dataset.sel;update()}});
+$('edit').addEventListener('change',ev=>{const f=ev.target.dataset.f,it=S.items.find(i=>i.id===sel);if(!f||!it)return;commit();
+  if(f==='k')it.k=ev.target.value;else{let v=parseFloat(ev.target.value);if(!isFinite(v))v=0;if(['x','a','b'].includes(f))v=Math.min(S.L,Math.max(0,v));it[f]=v}
+  update()});
+$('edit').addEventListener('click',ev=>{const it=S.items.find(i=>i.id===sel);if(!it)return;
+  if(ev.target.id==='del'){commit();S.items=S.items.filter(i=>i!==it);sel=null;update()}
+  if(ev.target.id==='flip'){commit();if(it.k==='point')it.P=-it.P;if(it.k==='couple')it.C=-it.C;if(it.k==='dist'){it.w1=-it.w1;it.w2=-it.w2}update()}});
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('clear').onclick=()=>{commit();S.items=S.items.filter(i=>['pin','roller','fixed','hinge'].includes(i.k));S.rev=[];sel=null;update()};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rev]');if(b&&!S.rev.includes(b.dataset.rev)){S.rev.push(b.dataset.rev);update()}});
+$('prac').onclick=()=>{S.prac=!S.prac;update()};
+$('hideall').onclick=()=>{S.rev=[];hideCursor();update()};
+const wel=$('welcome');
+const openW=()=>{wel.hidden=false;$('wgo').focus()},closeW=()=>{wel.hidden=true;try{localStorage.setItem('beamlab-welcomed','1')}catch(e){}};
+$('help').onclick=openW;$('wgo').onclick=closeW;
+wel.addEventListener('click',e=>{if(e.target===wel)closeW()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!wel.hidden)closeW()});
+let seen=false;try{seen=!!localStorage.getItem('beamlab-welcomed')}catch(e){}
+if(!seen)openW();
+$('preset').onchange=e=>{const p=PRESETS[+e.target.value];if(!p)return;commit();S={...fresh(p),E:S.E,I:S.I,snap:S.snap,prac:S.prac};sel=null;e.target.value='';update()};
+$('L').onchange=e=>{let v=parseFloat(e.target.value);if(!(v>0))return;v=Math.min(50,v);commit();const f=v/S.L;
+  S.items.forEach(it=>{for(const k of ['x','a','b'])if(k in it)it[k]=Math.round(it[k]*f*1000)/1000});S.L=v;update()};
+$('E').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){commit();S.E=v;update()}};
+$('I').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){commit();S.I=v;update()}};
+$('snap').onchange=e=>{S.snap=+e.target.value;update()};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select')||!$('welcome').hidden)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&sel){commit();S.items=S.items.filter(i=>i.id!==sel);sel=null;update()}
+  else if(sel&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const it=S.items.find(i=>i.id===sel),d=(e.key==='ArrowLeft'?-1:1)*S.snap;commit();
+    if(it.k==='dist'){const len=Math.abs(it.b-it.a),lo=Math.min(it.a,it.b);if(lo+d>=-1e-9&&lo+len+d<=S.L+1e-9){it.a=snapX(it.a+d);it.b=snapX(it.b+d)}}else it.x=snapX(it.x+d);update();e.preventDefault()}
+});
+$('copy').onclick=async()=>{
+  if(!R||!R.ok)return;
+  const lines=['Beam lab · Mohammed Ghadeer · ME204',`L = ${S.L} m, EI = ${S.E*S.I} kN·m²`,'Loads:',...S.items.filter(i=>!['pin','roller','fixed','hinge'].includes(i.k)).map(i=>i.k==='point'?`  P = ${i.P} kN at x = ${i.x}`:i.k==='couple'?`  C = ${i.C} kN·m (CCW+) at x = ${i.x}`:`  w = ${i.w1} → ${i.w2} kN/m from x = ${i.a} to ${i.b}`),'Reactions:',...R.reac.map(o=>`  ${KIND[o.s.type]} at x = ${o.s.x}: R = ${fmt(o.R,3)} kN${o.s.type==='fixed'?`, M = ${fmt(o.Mr,3)} kN·m (CCW+)`:''}`),...[...document.querySelectorAll('#eqs div')].map(d=>d.innerText.replace(/\n/g,'  '))];
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent='Copied'}catch(e){$('copied').textContent='Copy is blocked here'}
+  setTimeout(()=>$('copied').textContent='',2000)};
+const mq=matchMedia('(max-width:980px)'),selbox=$('selbox'),selhome=$('msg');
+const placeSel=()=>{if(mq.matches){selbox.style.padding='4px 8px 8px';$('loadplot').after(selbox)}else{selbox.style.padding='';selhome.after(selbox)}};
+mq.addEventListener('change',placeSel);placeSel();
+const ro=new ResizeObserver(()=>update());ro.observe($('stage'));
+update();
+}
+</script>
+</body>
+</html>
