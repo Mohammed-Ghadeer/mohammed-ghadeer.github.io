@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Determinacy and stability trainer</title>
+<meta name="claude:search" content="An interactive quiz for statics and structural analysis students. Each question draws a beam, truss or frame with its supports and hinges; the student counts reactions, members and joints, classifies the structure as determinate, indeterminate or unstable, and gets a worked solution. This copy has its instructions in Arabic. Styled like a clean engineering datasheet with a blue title strip.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4a5068,#a3aac2);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c9d2f2,#28304c);--blue:#1240e0;--blue2:light-dark(#1240e0,#6f8dff);--bad:light-dark(#c4004a,#ff5c93);--good:light-dark(#1240e0,#7f9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-block:22px 18px}
+header h1{font-size:clamp(30px,4.4vw,46px)}
+header p{margin:6px 0 0;opacity:.9}
+.brand{font-family:"Space Grotesk",sans-serif;font-size:17px;text-align:end}
+@media(max-width:600px){.brand{text-align:start}}
+.brand b{display:block;font-size:22px}
+nav{background:var(--zone);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--blue2);outline-offset:2px}
+button.on,button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.score{margin-inline-start:auto;font-size:15px;color:var(--mute)}
+.score b{color:var(--ink);font-size:18px}
+main .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;padding-block:24px}
+@media(max-width:860px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--zone);border-radius:12px;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.fig .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.fig h2{font-size:clamp(24px,3vw,32px)}
+.tag{font:600 14px Inter;color:var(--blue2)}
+.fig svg{width:100%;height:auto;max-height:52vh;margin-top:8px;position:relative;z-index:1;flex:1}
+.wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:600 clamp(34px,7vw,72px) "Space Grotesk",sans-serif;color:var(--ink);opacity:.05;transform:rotate(-14deg);white-space:nowrap}
+.navq{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;position:relative;z-index:1}
+.navq span{align-self:center;color:var(--mute);margin-inline-end:auto}
+form{display:flex;flex-direction:column;gap:16px}
+fieldset{border:0;padding:0;margin:0}
+legend{font:600 17px "Space Grotesk",sans-serif;margin-bottom:8px;padding:0}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px}
+.counts label{display:flex;flex-direction:column;font:600 14px Inter;color:var(--mute);border-radius:8px}
+.counts i{font-family:"Times New Roman",serif;font-size:18px;color:var(--ink)}
+input[type=number]{font:16px Inter;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+input.ok{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+input.no{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.opts label:has(input:checked){border-color:var(--blue2);background:var(--zone)}
+.opts input{width:20px;height:20px;accent-color:var(--blue)}
+.opts small{color:var(--mute);margin-inline-start:auto;font-size:15px}
+.deg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.deg input{width:110px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.sol{border-top:2px solid var(--ink);padding-top:14px}
+.sol[hidden]{display:none}
+.verdict{font:600 20px "Space Grotesk",sans-serif;margin:0 0 4px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.sol table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+.sol td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.sol td:first-child{font-family:"Times New Roman",serif;font-style:italic;font-size:18px;width:2.2em}
+.sol td:last-child{text-align:end;font-weight:600;white-space:nowrap}
+.sol p{margin:8px 0 0}
+.ref{background:var(--zone);border-top:1px solid var(--line)}
+.ref .wrap{padding-block:32px}
+.ref h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.card{background:var(--bg);border-radius:10px;padding:16px}
+.card h3{font-size:20px;margin-bottom:8px}
+.eq{font:italic 22px "Times New Roman",serif;margin:4px 0 8px;color:var(--blue2)}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:16px}
+.rules div{padding:14px 16px;border-radius:10px;background:var(--bg)}
+.rules b{display:block;font:600 18px "Space Grotesk",sans-serif;margin-bottom:4px}
+.rules span{color:var(--mute);font-size:15px}
+
+.help{background:transparent;color:#fff;border-color:#ffffff88;min-height:40px;margin-top:8px}
+#welcome{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:#0008}
+#welcome[hidden]{display:none}
+#welcome>div{background:var(--bg);color:var(--ink);border-radius:14px;max-width:540px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px #0006}
+#welcome .wt{background:var(--blue);color:#fff;padding:18px 22px 14px;border-radius:14px 14px 0 0}
+#welcome h2{font-size:28px;line-height:1.25}
+#welcome .wt p{margin:4px 0 0;opacity:.85;font-size:14px}
+#welcome ol{margin:0;padding:18px 22px 4px 44px;display:grid;gap:10px}
+#welcome[dir=rtl] ol{padding:18px 44px 4px 22px}
+#welcome li::marker{color:var(--blue2);font-weight:700}
+#welcome .wf{padding:12px 22px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#welcome .wf p{margin:0;font-size:13px;color:var(--mute)}
+#welcome h2,#welcome ol,#welcome p{font-family:"IBM Plex Sans Arabic",Inter,sans-serif}
+footer{background:var(--blue);color:#fff;font-size:14px}
+footer .wrap{padding-block:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wtt" dir="rtl" lang="ar" hidden><div>
+  <div class="wt"><h2 id="wtt">مرحباً بك في Determinacy and stability trainer</h2><p>ME204 · Mohammed Ghadeer</p></div>
+  <ol>
+    <li><b>اختر السؤال.</b> اختر نوع المنشأة من الأزرار في الأعلى: العارضات (Beams)، المنشآت المفصلية (Trusses) أو الإطارات (Frames). زر Shuffle يخلط ترتيب الأسئلة، وزرّا Previous و Next للتنقل.</li>
+    <li><b>عُدّ.</b> اكتب في الخانات عدد ما يُطلب منك: r و m و f و J حسب نوع المنشأة.</li>
+    <li><b>صنّف.</b> اختر مستقر ومحدد، أو مستقر وغير محدد (واكتب درجة اللامحدودية)، أو غير مستقر. ثم اضغط Check answer.</li>
+    <li><b>تعلّم من الحل.</b> بعد التحقق يظهر الحل خطوة بخطوة. زر Show solution يُظهر الحل دون إجابة، لكنه يُحسب محاولة خاطئة.</li>
+  </ol>
+  <div class="wf"><p>النتيجة تعدّ الأسئلة التي أجبتها صحيحاً من أول محاولة.</p><button type="button" class="pri" id="wgo">ابدأ</button></div>
+</div></div>
+<header><div class="wrap">
+  <div><h1>Determinacy and stability trainer</h1><p>ME204, Chapter 1. Count the restraints, then classify the structure.</p></div>
+  <div class="brand">Prepared by<b>Mohammed Ghadeer</b><button type="button" class="help" id="help">طريقة الاستخدام</button></div>
+</div></header>
+<nav><div class="wrap" id="filters">
+  <button type="button" data-f="all" class="on">All</button>
+  <button type="button" data-f="beam">Beams</button>
+  <button type="button" data-f="truss">Trusses</button>
+  <button type="button" data-f="frame">Frames</button>
+  <button type="button" id="shuffle">Shuffle</button>
+  <div class="score">Correct first try: <b id="sc">0</b> of <b id="tr">0</b> tried <button type="button" id="reset" style="min-height:36px;margin-inline-start:6px">Reset</button></div>
+</div></nav>
+<main><div class="wrap">
+  <section class="fig" aria-live="polite">
+    <div class="wm" aria-hidden="true">Mohammed Ghadeer</div>
+    <div class="top"><h2 id="qt">Loading…</h2><span class="tag" id="qk"></span></div>
+    <svg id="draw" role="img" aria-label="Structure diagram"></svg>
+    <div class="navq"><span id="qn"></span><button type="button" id="prev">Previous</button><button type="button" id="next" class="pri">Next question</button></div>
+  </section>
+  <form id="ans" autocomplete="off">
+    <fieldset><legend>1. Count</legend><div class="counts" id="cnt"></div></fieldset>
+    <fieldset><legend>2. Classify</legend>
+      <div class="opts">
+        <label><input type="radio" name="cls" value="det" id="c-det"> Stable and determinate <small lang="ar">مستقر ومحدد</small></label>
+        <label><input type="radio" name="cls" value="ind" id="c-ind"> Stable and indeterminate <small lang="ar">مستقر وغير محدد</small></label>
+        <label><input type="radio" name="cls" value="uns" id="c-uns"> Unstable <small lang="ar">غير مستقر</small></label>
+      </div>
+    </fieldset>
+    <div class="deg"><label for="deg">Degree of indeterminacy</label><input type="number" id="deg" min="1" step="1" inputmode="numeric" disabled></div>
+    <div class="row"><button type="submit" class="pri">Check answer</button><button type="button" id="show">Show solution</button></div>
+    <div class="sol" id="sol" hidden></div>
+  </form>
+</div></main>
+<section class="ref"><div class="wrap">
+  <h2>How to classify, in two checks</h2>
+  <div class="grid3">
+    <div class="card"><h3>Beams</h3><div class="eq">I<sub>B</sub> = r − 3m</div><p>m = parts separated by internal hinges. r counts support reactions plus 2 forces at each internal hinge. With no hinges this is I<sub>B</sub> = r − 3.</p></div>
+    <div class="card"><h3>Trusses</h3><div class="eq">I<sub>T</sub> = (r + f) − 2J</div><p>f = number of member forces (one per bar). J = number of joints, supports included. Two equations per joint.</p></div>
+    <div class="card"><h3>Frames</h3><div class="eq">I<sub>F</sub> = (r + f) − 3m</div><p>f = internal forces: 2 per hinge joining two parts. Closed loop: cut it once, each cut adds f = 3 (2 if you cut at a hinge). m = pieces after cutting.</p></div>
+  </div>
+  <div class="rules">
+    <div><b>Count first</b><span>I &lt; 0 means unstable, full stop. I = 0 means determinate and I &gt; 0 means indeterminate to degree I, but only if the next check passes.</span></div>
+    <div><b>Then look</b><span>Unstable even when I ≥ 0 if the reactions are all parallel, all pass through one point (concurrent), or some part can still move: a truss panel with no diagonal, a hinge with too little support.</span></div>
+    <div><b>Course counting</b><span>r counts every reaction component: roller 1, pin 2, fixed 3. Horizontal reactions count even when no horizontal load acts.</span></div>
+  </div>
+</div></section>
+<footer><div class="wrap"><span>© Mohammed Ghadeer · ME204 tutoring</span><span>Notation follows the department notes: r, m, f, J</span></div></footer>
+<script>
+{
+//ENGINE-START
+const P=[
+{id:'b1',t:'beam',name:'Simply supported beam',n:{A:[0,0],B:[6,0]},parts:[['A-B']],s:[['A','pin'],['B','roller']],why:'A pin and a roller give three reactions that are neither parallel nor concurrent, exactly what three equilibrium equations can solve.'},
+{id:'b2',t:'beam',name:'Cantilever',n:{A:[0,0],B:[5,0]},parts:[['A-B']],s:[['A','fixed','left']],why:'The fixed support alone supplies Ax, Ay and MA, and three equations find all three.'},
+{id:'b3',t:'beam',name:'Propped cantilever',n:{A:[0,0],B:[6,0]},parts:[['A-B']],s:[['A','fixed','left'],['B','roller']],why:'The beam was already held by the fixed end, so the roller at B is one reaction more than statics can find.'},
+{id:'b4',t:'beam',name:'Beam fixed at both ends',n:{A:[0,0],B:[6,0]},parts:[['A-B']],s:[['A','fixed','left'],['B','fixed','right']],why:'Six reactions against three equations. The course counts the horizontal reactions too, so the degree is 3, not 2.'},
+{id:'b5',t:'beam',name:'Continuous beam on four supports',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0]},parts:[['A-B','B-C','C-D']],s:[['A','pin'],['B','roller'],['C','roller'],['D','roller']],why:'Remove the two interior rollers and you are left with a simply supported beam, so those two reactions are the redundants.'},
+{id:'b6',t:'beam',name:'Beam with an internal hinge',n:{A:[0,0],C:[4,0],B:[8,0]},parts:[['A-C'],['C-B']],s:[['A','fixed','left'],['B','roller']],why:'Part AC is fixed at A. Part CB hangs on the hinge at C (two forces) and the roller at B (one force): three restraints for three equations, so nothing is left over.'},
+{id:'b7',t:'beam',name:'Beam on two rollers',n:{A:[0,0],B:[6,0]},parts:[['A-B']],s:[['A','roller'],['B','roller']],why:'Only two reactions, both vertical. Nothing stops the beam from sliding sideways.'},
+{id:'b8',t:'beam',name:'Pin, hinge, roller',n:{A:[0,0],C:[4,0],B:[8,0]},parts:[['A-C'],['C-B']],s:[['A','pin'],['B','roller']],why:'Each part needs three restraints of its own. With only a pin at A, the two parts fold at C like a knee.'},
+{id:'b9',t:'beam',name:'Beam on three rollers',n:{A:[0,0],B:[5,0],C:[10,0]},parts:[['A-B','B-C']],s:[['A','roller'],['B','roller'],['C','roller']],why:'r = 3 looks right, but all three reactions are vertical. Parallel reactions cannot resist a horizontal load, so the beam is geometrically unstable.'},
+{id:'b10',t:'beam',name:'Beam with two hinges',n:{A:[0,0],D:[3,0],B:[6,0],E:[9,0],C:[12,0]},parts:[['A-D'],['D-B','B-E'],['E-C']],s:[['A','fixed','left'],['B','roller'],['C','roller']],why:'Build it up part by part. AD is fixed. DE is held by the hinge at D and the roller at B. EC is held by the hinge at E and the roller at C. Every part gets exactly three restraints.'},
+{id:'b11',t:'beam',name:'Hinged beam with an extra roller',n:{A:[0,0],C:[4,0],B:[8,0],D:[12,0]},parts:[['A-C'],['C-B','B-D']],s:[['A','fixed','left'],['B','roller'],['D','roller']],why:'Part CD is held by the hinge at C and two rollers. It only needed one roller, so one reaction is redundant.'},
+{id:'t1',t:'truss',name:'Pratt-style truss',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[4,3],F:[8,3]},bars:['A-B','B-C','C-D','E-F','A-E','F-D','B-E','C-F','E-C'],s:[['A','pin'],['D','roller']],why:'Every panel is a triangle, and the unknowns exactly match the joint equations.'},
+{id:'t2',t:'truss',name:'Middle panel with both diagonals',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[4,3],F:[8,3]},bars:['A-B','B-C','C-D','E-F','A-E','F-D','B-E','C-F','E-C','B-F'],s:[['A','pin'],['D','roller']],why:'The supports are the usual pin and roller, but the middle panel carries two diagonals where one would do. This is internal indeterminacy.'},
+{id:'t3',t:'truss',name:'Truss pinned at both ends',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[4,3],F:[8,3]},bars:['A-B','B-C','C-D','E-F','A-E','F-D','B-E','C-F','E-C'],s:[['A','pin'],['D','pin']],why:'The bars are fine. The second pin adds a horizontal reaction the truss did not need, so it is externally indeterminate.'},
+{id:'t4',t:'truss',name:'Truss missing a diagonal',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[4,3],F:[8,3]},bars:['A-B','B-C','C-D','E-F','A-E','F-D','B-E','C-F'],s:[['A','pin'],['D','roller']],why:'Panel BCFE is a four-sided box with no diagonal, so it can rack into a parallelogram.'},
+{id:'t5',t:'truss',name:'Rectangular truss',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[0,3],F:[4,3],G:[8,3],H:[12,3]},bars:['A-B','B-C','C-D','E-F','F-G','G-H','A-E','B-F','C-G','D-H','A-F','B-E','C-H'],s:[['A','pin'],['D','roller']],why:'The counts balance and hide a problem: panel ABFE has two diagonals while panel BCGF has none. Counting cannot see where the bars are, and the empty panel racks.'},
+{id:'t6',t:'truss',name:'Truss with a wall roller',n:{A:[0,0],B:[4,0],C:[8,0],D:[12,0],E:[4,3],F:[8,3]},bars:['A-B','B-C','C-D','E-F','A-E','F-D','B-E','C-F','E-C'],s:[['A','pin'],['D','roller','right']],why:'The pin acts at A and the wall roller at D pushes horizontally along line DA. All three reactions pass through A, so none can resist a moment about A and the truss swings about the pin.'},
+{id:'t7',t:'truss',name:'Wall-mounted truss',n:{A:[0,3],B:[0,0],C:[4,3],D:[4,0]},bars:['A-C','B-C','B-D','C-D'],s:[['A','pin','left'],['B','pin','left']],why:'C is tied to two wall pins by two bars that are not in line, and D is tied to B and C the same way, so every joint is locked.'},
+{id:'f1',t:'frame',name:'Portal frame, fixed feet',n:{A:[0,0],B:[0,4],C:[6,4],D:[6,0]},parts:[['A-B','B-C','C-D']],s:[['A','fixed'],['D','fixed']],why:'One rigid part fixed at both feet: six reactions against three equations.'},
+{id:'f2',t:'frame',name:'Portal frame, pin and roller',n:{A:[0,0],B:[0,4],C:[6,4],D:[6,0]},parts:[['A-B','B-C','C-D']],s:[['A','pin'],['D','roller']],why:'Pin plus roller is the minimum restraint for one rigid part, and the rigid knees at B and C keep the shape.'},
+{id:'f3',t:'frame',name:'Portal frame, two pins',n:{A:[0,0],B:[0,4],C:[6,4],D:[6,0]},parts:[['A-B','B-C','C-D']],s:[['A','pin'],['D','pin']],why:'The second pin adds a horizontal reaction. Statics alone cannot split the horizontal thrust between A and D.'},
+{id:'f4',t:'frame',name:'Three-hinged frame',n:{A:[0,0],B:[0,4],E:[3,4],C:[6,4],D:[6,0]},parts:[['A-B','B-E'],['E-C','C-D']],s:[['A','pin'],['D','pin']],why:'The hinge at E adds two internal forces but also splits the frame into two parts, three more equations. The hinges A, E, D are not in a line, so it holds.'},
+{id:'f5',t:'frame',name:'L-shaped frame',n:{A:[0,0],B:[0,4],C:[5,4]},parts:[['A-B','B-C']],s:[['A','fixed']],why:'A single rigid part on one fixed support, like a cantilever that turns a corner.'},
+{id:'f6',t:'frame',name:'Hinged portal on pin and roller',n:{A:[0,0],B:[0,4],E:[3,4],C:[6,4],D:[6,0]},parts:[['A-B','B-E'],['E-C','C-D']],s:[['A','pin'],['D','roller']],why:'Part ECD hangs on the hinge at E and a roller at D, which cannot stop it swinging sideways. The hinge needs a pin at D, not a roller.'},
+{id:'f7',t:'frame',name:'Fixed portal with a pinned knee',n:{A:[0,0],B:[0,4],C:[6,4],D:[6,0]},parts:[['A-B','B-C'],['C-D']],s:[['A','fixed'],['D','fixed']],why:'The fixed portal is indeterminate to degree 3. The knee hinge at C releases one moment, so the degree drops to 2.'},
+{id:'f8',t:'frame',name:'Two-bay frame',n:{A:[0,0],B:[0,4],C:[6,4],D:[6,0],E:[12,4],F:[12,0]},parts:[['A-B','B-C','C-E','E-F','C-D']],s:[['A','fixed'],['D','fixed'],['F','fixed']],why:'Three fixed feet give nine reactions on one rigid part. Each extra fixed column adds three redundants.'},
+{id:'f9',t:'frame',name:'Closed box frame',n:{A:[0,0],B:[0,4],C:[6,4],D:[6,0]},parts:[['A-B','B-C','C-D','D-A']],close:{C:'cut'},s:[['A','pin'],['D','roller']],why:'The supports alone would make it determinate, but the box is a closed loop. Cut the loop once (here at C): the cut carries N, V and M, three internal forces that statics cannot find. A closed rigid loop is always internally indeterminate to degree 3.'},
+{id:'f10',t:'frame',name:'Closed box with one hinge',n:{A:[0,0],B:[0,4],E:[3,4],C:[6,4],D:[6,0]},parts:[['A-B','B-E','E-C','C-D','D-A']],close:{E:'hinge'},s:[['A','pin'],['D','roller']],why:'Cut the loop at the hinge E. A hinge carries only two forces (no moment), so the loop is indeterminate to degree 2 instead of 3.'},
+{id:'f11',t:'frame',name:'Closed box with two hinges',n:{A:[0,0],B:[0,4],E:[3,4],C:[6,4],D:[6,0],F:[3,0]},parts:[['B-E','A-B','A-F'],['F-D','D-C','C-E']],s:[['A','pin'],['D','roller']],why:'The two hinges split the loop into two pieces, each passing two forces. Each hinge in a closed loop removes one degree: 3 − 2 = 1.'}
+];
+const RV={pin:2,roller:1,fixed:3};
+function solve(p){
+  const truss=p.t==='truss';
+  const bodies=truss?p.bars.map(b=>[b]):p.parts;
+  const at={};
+  bodies.forEach((bd,i)=>bd.forEach(seg=>seg.split('-').forEach(k=>{(at[k]=at[k]||[]);if(!at[k].includes(i))at[k].push(i)})));
+  const nb=bodies.length,cols=[];
+  const col=(bi,x,y,fx,fy,mm)=>{const c=[];c[3*bi]=fx;c[3*bi+1]=fy;c[3*bi+2]=x*fy-y*fx+(mm||0);return c};
+  let f=0;const hinges=[];
+  for(const k in at){const l=at[k];if(l.length>1){const [x,y]=p.n[k];hinges.push(k);f+=2*(l.length-1);
+    for(let j=1;j<l.length;j++){for(const e of[[1,0],[0,1]]){const cc=new Array(3*nb).fill(0);col(l[j],x,y,e[0],e[1]).forEach((v,i)=>{if(v)cc[i]+=v});col(l[0],x,y,-e[0],-e[1]).forEach((v,i)=>{if(v)cc[i]+=v});cols.push(cc)}}}}
+  for(const k in (p.close||{})){const c=p.close[k];const n=c==='cut'?3:2;f+=n;if(c==='hinge')hinges.push(k);for(let i=0;i<n;i++)cols.push(new Array(3*nb).fill(0))}
+  let r=0;
+  for(const [k,kind,side] of p.s){const b=at[k][0],[x,y]=p.n[k];r+=RV[kind];
+    const fs=kind==='roller'?[side==='left'||side==='right'?[1,0,0]:[0,1,0]]:kind==='pin'?[[1,0,0],[0,1,0]]:[[1,0,0],[0,1,0],[0,0,1]];
+    for(const e of fs){const c=col(b,x,y,e[0],e[1],e[2]);const cc=new Array(3*nb).fill(0);c.forEach((v,i)=>{if(v)cc[i]=v});cols.push(cc)}}
+  const rows=3*nb,M=[];for(let i=0;i<rows;i++)M.push(cols.map(c=>c[i]||0));
+  let rank=0;const nc=cols.length;
+  for(let c=0;c<nc&&rank<rows;c++){let pv=rank;for(let i=rank+1;i<rows;i++)if(Math.abs(M[i][c])>Math.abs(M[pv][c]))pv=i;
+    if(Math.abs(M[pv][c])<1e-9)continue;[M[rank],M[pv]]=[M[pv],M[rank]];
+    for(let i=0;i<rows;i++)if(i!==rank){const q=M[i][c]/M[rank][c];if(q)for(let j=c;j<nc;j++)M[i][j]-=q*M[rank][j]}rank++}
+  const J=Object.keys(p.n).length,m=truss?null:nb,fc=truss?p.bars.length:f;
+  const I=truss?r+fc-2*J:r+fc-3*m;
+  const stable=rank===rows;
+  return{r,m,f:fc,J,I,stable,hinges:truss?[]:hinges,rb:p.t==='beam'?r+fc:r,cls:!stable?'uns':I===0?'det':'ind',extra:nc-rank};
+}
+//ENGINE-END
+const $=id=>document.getElementById(id);
+const store={get(){try{return JSON.parse(localStorage.getItem('mg-det-quiz'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('mg-det-quiz',JSON.stringify(v))}catch(e){}}};
+let saved=store.get();let done=saved.done||{};let filt='all';let order=P.map((_,i)=>i);let list=order.slice();let pos=saved.pos||0;let checked=false;
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const name={beam:'Beam',truss:'Truss',frame:'Frame'};
+function supportSVG(kind,side,x,y){
+  const rot=side==='left'?90:side==='right'?-90:0;
+  let g='';const hatch=(y0,w)=>{let h=`<line x1="${-w}" y1="${y0}" x2="${w}" y2="${y0}" stroke-width="2.5"/>`;for(let i=-w;i<w;i+=8)h+=`<line x1="${i+8}" y1="${y0}" x2="${i}" y2="${y0+9}" stroke-width="1.5"/>`;return h};
+  if(kind==='pin')g=`<polygon points="0,0 -14,22 14,22" fill="var(--zone)" stroke-width="2.5"/>`+hatch(22,24);
+  if(kind==='roller')g=`<polygon points="0,0 -13,16 13,16" fill="var(--zone)" stroke-width="2.5"/><circle cx="-7" cy="21" r="5" fill="var(--zone)" stroke-width="2"/><circle cx="7" cy="21" r="5" fill="var(--zone)" stroke-width="2"/>`+hatch(26,24);
+  if(kind==='fixed')g=hatch(0,26).replace('stroke-width="2.5"','stroke-width="4"');
+  return `<g transform="translate(${x},${y}) rotate(${rot})" stroke="var(--blue2)">${g}</g>`;
+}
+function draw(p,res){
+  const pts=Object.values(p.n),xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);
+  const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+  const sc=Math.min(62,440/Math.max(maxx-minx,maxy-miny,1)),pad=64;const W=(maxx-minx)*sc+2*pad,H=Math.max((maxy-miny)*sc+2*pad,150);
+  const oy=(H-(maxy-miny)*sc)/2;const X=x=>pad+(x-minx)*sc,Y=y=>oy+(maxy-y)*sc;
+  const segs=p.t==='truss'?p.bars:p.parts.flat();const sw=p.t==='truss'?5:8;
+  let s=segs.map(g=>{const[a,b]=g.split('-');return`<line x1="${X(p.n[a][0])}" y1="${Y(p.n[a][1])}" x2="${X(p.n[b][0])}" y2="${Y(p.n[b][1])}" stroke="var(--ink)" stroke-width="${sw}" stroke-linecap="round"/>`}).join('');
+  s+=p.s.map(([k,kind,side])=>supportSVG(kind,side,X(p.n[k][0]),Y(p.n[k][1]))).join('');
+  const jr=p.t==='truss'?Object.keys(p.n):res.hinges;
+  s+=jr.map(k=>`<circle cx="${X(p.n[k][0])}" cy="${Y(p.n[k][1])}" r="${p.t==='truss'?5.5:7}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`).join('');
+  s+=Object.entries(p.n).map(([k,[x,y]])=>{const sup=p.s.find(q=>q[0]===k);const dx=sup&&sup[2]==='left'?-26:sup&&sup[2]==='right'?16:10;const dy=sup&&(sup[2]==='left'||sup[2]==='right')?-12:-14;return`<text x="${X(x)+dx}" y="${Y(y)+dy}" font-family="Inter,sans-serif" font-weight="600" font-size="17" fill="var(--ink)">${k}</text>`}).join('');
+  const sv=$('draw');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=s;
+  sv.setAttribute('aria-label',`${p.name}: supports ${p.s.map(q=>q[1]+' at '+q[0]).join(', ')}${res.hinges.length?', internal hinge at '+res.hinges.join(', '):''}`);
+}
+const fields=t=>t==='truss'?[['r','reactions'],['f','member forces'],['J','joints']]:t==='beam'?[['r','reactions + hinge forces'],['m','parts']]:[['r','reactions'],['m','parts'],['f','internal forces']];
+const key=(res,k,t)=>k==='r'&&t==='beam'?res.rb:res[k];
+function render(){
+  if(!list.length)return;pos=(pos+list.length)%list.length;const p=P[list[pos]],res=solve(p);checked=false;
+  $('qt').textContent=p.name;$('qk').textContent=name[p.t]+(done[p.id]!==undefined?(done[p.id]?' · solved':' · tried'):'');
+  $('qn').textContent=`Question ${pos+1} of ${list.length}`;
+  draw(p,res);
+  $('cnt').innerHTML=fields(p.t).map(([k,l])=>`<label for="in-${k}"><span><i>${k}</i> ${l}</span><input type="number" id="in-${k}" min="0" step="1" inputmode="numeric"></label>`).join('');
+  document.querySelectorAll('input[name=cls]').forEach(x=>x.checked=false);$('deg').value='';$('deg').disabled=true;
+  $('sol').hidden=true;$('sol').innerHTML='';
+  saved.pos=pos;store.set(saved);
+}
+function verdictText(res){return res.cls==='det'?'Stable and determinate':res.cls==='ind'?`Stable and indeterminate to the ${ord(res.I)} degree`:'Unstable'+(res.I<0?' (I < 0, too few restraints)':` (geometrically, even though I = ${res.I})`)}
+function solution(p,res,graded,ok){
+  const rb=p.s.map(([k,kind])=>`${kind} ${k} (${RV[kind]})`).join(' + ');
+  const rows=[['r',rb,res.r]];
+  if(p.t==='truss'){rows.push(['f','one force per member',res.f],['J','joints '+Object.keys(p.n).join(', '),res.J],['I<sub>T</sub>',`(r + f) − 2J = (${res.r} + ${res.f}) − 2×${res.J}`,res.I])}
+  else{const cl=p.close||{};const parts=[...res.hinges.filter(k=>cl[k]!=='hinge').map(k=>`hinge ${k} (2)`),...Object.keys(cl).map(k=>cl[k]==='cut'?`cut loop at ${k} (3)`:`loop cut at hinge ${k} (2)`)];
+    const mrow=['m',res.m===1?(Object.keys(cl).length?'one piece after cutting':'one rigid part'):`${res.m} parts split at ${res.hinges.join(', ')}`,res.m];
+    if(p.t==='beam'){if(res.f)rows[0]=['r',rb+' + '+parts.join(' + '),res.rb];rows.push(mrow,['I<sub>B</sub>',`r − 3m = ${res.rb} − 3×${res.m}`,res.I])}
+    else rows.push(mrow,['f',parts.length?parts.join(' + '):'no hinges or closed loops',res.f],['I<sub>F</sub>',`(r + f) − 3m = (${res.r} + ${res.f}) − 3×${res.m}`,res.I])}
+  const head=graded?`<p class="verdict ${ok?'ok':'no'}">${ok?'Correct':'Not quite'}. ${verdictText(res)}.</p>`:`<p class="verdict">${verdictText(res)}.</p>`;
+  const stab=res.stable?(res.I===0?'Stability check passes, and I = 0.':`Stability check passes, so the degree is I = ${res.I}.`):(res.I<0?'I is negative, so there are not enough restraints.':'The count alone would pass, so this one has to be caught by looking.');
+  return head+`<table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table><p>${stab} ${p.why}</p>`;
+}
+function check(ev){
+  ev.preventDefault();const p=P[list[pos]],res=solve(p);const c=document.querySelector('input[name=cls]:checked');
+  if(!c){$('sol').hidden=false;$('sol').innerHTML='<p class="verdict no">Pick a classification first.</p>';return}
+  fields(p.t).forEach(([k])=>{const el=$('in-'+k);el.classList.remove('ok','no');if(el.value!=='')el.classList.add(+el.value===key(res,k,p.t)?'ok':'no')});
+  let ok=c.value===res.cls&&(res.cls!=='ind'||+$('deg').value===res.I);
+  $('deg').classList.remove('ok','no');if(c.value==='ind')$('deg').classList.add(+$('deg').value===res.I?'ok':'no');
+  if(done[p.id]===undefined){done[p.id]=ok;saved.done=done;store.set(saved);score()}
+  $('sol').hidden=false;$('sol').innerHTML=solution(p,res,true,ok);checked=true;
+  $('qk').textContent=name[p.t]+(done[p.id]?' · solved':' · tried');
+}
+function score(){const v=Object.values(done);$('sc').textContent=v.filter(Boolean).length;$('tr').textContent=v.length}
+function setList(){list=order.filter(i=>filt==='all'||P[i].t===filt);pos=0;render()}
+$('ans').addEventListener('submit',check);
+$('show').addEventListener('click',()=>{const p=P[list[pos]],res=solve(p);if(done[p.id]===undefined){done[p.id]=false;saved.done=done;store.set(saved);score()}$('sol').hidden=false;$('sol').innerHTML=solution(p,res,false)});
+document.querySelectorAll('input[name=cls]').forEach(x=>x.addEventListener('change',()=>{$('deg').disabled=x.value!=='ind'||!x.checked;if(!$('deg').disabled)$('deg').focus()}));
+$('next').addEventListener('click',()=>{pos++;render()});$('prev').addEventListener('click',()=>{pos--;render()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));setList()});
+$('shuffle').addEventListener('click',()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}setList()});
+$('reset').addEventListener('click',()=>{done={};saved.done=done;store.set(saved);score();render()});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,button')||!$('welcome').hidden)return;if(e.key==='ArrowRight'){pos++;render()}if(e.key==='ArrowLeft'){pos--;render()}});
+score();render();
+const wel=$('welcome'),openW=()=>{wel.hidden=false;$('wgo').focus()},closeW=()=>{wel.hidden=true;try{localStorage.setItem('mg-det-welcomed','1')}catch(e){}};
+$('help').addEventListener('click',openW);$('wgo').addEventListener('click',closeW);
+wel.addEventListener('click',e=>{if(e.target===wel)closeW()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!wel.hidden)closeW()});
+let seen=false;try{seen=!!localStorage.getItem('mg-det-welcomed')}catch(e){}
+if(!seen)openW();
+}
+</script>
+</body>
+</html>
